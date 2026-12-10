@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>배관 압력손실 계산기</title>
+<meta name="claude:search" content="배관 내 유체(액체·기체)의 압력손실, 유속, 온도변화를 계산하는 모바일용 웹 계산기입니다. 온도, 압력, 유량, 배관 크기·스케줄·재질(CS/SS), 길이, 피팅·밸브 수량, 외기 온도와 보온 조건을 입력하면 입구·출구 조건, 총 압력강하, 100m당 압력손실을 보여주며 계산 근거 자료를 함께 제공합니다.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1d6fd8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="배관계산기">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+:root{--bg:#f3f5f8;--card:#fff;--tx:#1b1f24;--mut:#5f6b7a;--bd:#d9dee5;--ac:#1d6fd8;--ac2:#e8f1fd;--wr:#9a5b00;--wrbg:#fff4de;--er:#b3261e;--on:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101316;--card:#1b2026;--tx:#e8ebef;--mut:#9aa6b4;--bd:#323a44;--ac:#5aa2ff;--ac2:#1c2d44;--wr:#f0b45a;--wrbg:#33291a;--er:#ff8a80;--on:#0d1117;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101316;--card:#1b2026;--tx:#e8ebef;--mut:#9aa6b4;--bd:#323a44;--ac:#5aa2ff;--ac2:#1c2d44;--wr:#f0b45a;--wrbg:#33291a;--er:#ff8a80;--on:#0d1117;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 -apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif}
+body.lock{overflow:hidden}
+main{max-width:520px;margin:0 auto;padding:12px 16px calc(24px + env(safe-area-inset-bottom,0px));padding-top:calc(12px + env(safe-area-inset-top,0px))}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:2px 0 12px}
+h1{font-size:19px;margin:0}
+.tr{display:flex;align-items:center;gap:10px;flex:none}
+#ci{height:28px;width:auto;display:block}
+.wm{text-align:center;font-size:11px;color:var(--mut);opacity:.55;letter-spacing:3px;margin:22px 0 4px;user-select:none;-webkit-user-select:none}
+.ib{flex:none;width:38px;height:38px;border-radius:50%;border:1.5px solid var(--ac);color:var(--ac);background:var(--card);font:italic 700 18px Georgia,"Times New Roman",serif;padding:0}
+h2{font-size:13px;margin:0 0 10px;color:var(--mut);font-weight:600;letter-spacing:.2px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
+.f{margin-bottom:12px}.f:last-child{margin-bottom:0}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g2>div{min-width:0}
+label{display:block;font-size:12.5px;color:var(--mut);margin-bottom:4px}
+input,select{width:100%;height:46px;padding:0 12px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit;font-size:16px;-webkit-appearance:none;appearance:none}
+select{background-image:linear-gradient(45deg,transparent 50%,var(--mut) 50%),linear-gradient(135deg,var(--mut) 50%,transparent 50%);background-position:calc(100% - 18px) 20px,calc(100% - 13px) 20px;background-size:5px 5px;background-repeat:no-repeat;padding-right:30px}
+input:focus,select:focus{outline:2px solid var(--ac);outline-offset:-1px}
+.qrow{display:grid;grid-template-columns:1.1fr 1fr;gap:8px}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--bd);border-radius:10px;overflow:hidden}
+.seg button{height:44px;border:0;background:var(--bg);color:var(--tx);font:inherit;font-size:15px}
+.seg button.on{background:var(--ac);color:var(--on);font-weight:700}
+.kp{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kpi{background:var(--ac2);border-radius:12px;padding:12px 10px;min-width:0}
+.kpi span{display:block;font-size:12px;color:var(--mut)}
+.kpi b{display:block;font-size:24px;line-height:1.2;color:var(--ac);margin-top:2px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.kpi i{font-style:normal;font-size:12px;color:var(--mut)}
+table{width:100%;border-collapse:collapse}
+th{font-size:12.5px;color:var(--mut);font-weight:600;text-align:right;padding:0 0 6px}
+th:first-child{text-align:left}
+td{padding:9px 0;border-top:1px solid var(--bd)}
+td:first-child{color:var(--mut);font-size:14px}
+td+td{text-align:right;font-weight:600;font-variant-numeric:tabular-nums;padding-left:8px}
+tr.tot td{color:var(--tx);font-weight:700}
+.wr{background:var(--wrbg);color:var(--wr);border-radius:10px;padding:9px 11px;margin-top:10px;font-size:13.5px}
+.er{color:var(--er);font-weight:600}
+.note{font-size:12px;color:var(--mut)}
+details.card summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px}
+details.card summary::-webkit-details-marker{display:none}
+details.card summary h2{margin:0}
+details[open].card summary{margin-bottom:8px}
+.sum{font-size:13px;color:var(--ac);font-weight:700;white-space:nowrap}
+.chev{display:inline-block;margin-left:6px;transition:transform .15s}
+details[open] .chev{transform:rotate(180deg)}
+.fit{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--bd)}
+.fit .nm{flex:1;min-width:0;font-size:14.5px}
+.fit .nm small{display:block;font-size:11.5px;color:var(--mut);font-weight:400}
+.fit.has .nm{font-weight:700;color:var(--ac)}
+.stp{display:flex;align-items:center;border:1px solid var(--bd);border-radius:10px;overflow:hidden;flex:none}
+.stp button{width:40px;height:40px;border:0;background:var(--bg);color:var(--tx);font-size:20px;line-height:1;padding:0}
+.stp input{width:44px;height:40px;border:0;border-left:1px solid var(--bd);border-right:1px solid var(--bd);border-radius:0;text-align:center;padding:0;background:var(--card)}
+.btn2{margin-top:10px;width:100%;height:42px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit;font-size:14px}
+.mdl{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+.mdl[hidden]{display:none}
+.mbox{background:var(--card);color:var(--tx);width:100%;max-width:520px;max-height:88vh;border-radius:16px 16px 0 0;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom,0px)}
+.mhead{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--bd);font-size:16px}
+.mhead button{width:36px;height:36px;border:0;border-radius:50%;background:var(--bg);color:var(--tx);font-size:16px}
+.mbody{overflow:auto;-webkit-overflow-scrolling:touch;padding:4px 16px 20px;font-size:14px}
+.mbody h3{font-size:14.5px;margin:18px 0 6px}
+.mbody p{margin:6px 0}
+.mbody ul{padding-left:18px;margin:6px 0}
+.mbody li{margin:3px 0}
+.eq{background:var(--bg);border-radius:8px;padding:8px 10px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;overflow-x:auto;white-space:nowrap;margin:6px 0}
+.mbody td{padding:6px 0;font-size:13px}
+</style>
+</head>
+<body>
+<main>
+<div class="top"><h1>배관 압력손실 계산기</h1><div class="tr"><img id="ci" src="ci.png" alt="" onerror="this.parentNode.removeChild(this)"><button type="button" class="ib" id="infoBtn" aria-label="계산 근거 보기">i</button></div></div>
+
+<div class="card">
+<h2>입력 조건</h2>
+<div class="f"><label>적용 유체</label>
+<select id="fluid">
+<optgroup label="액체"><option value="water">물</option><option value="lng">LNG (근사, 약 -160°C)</option></optgroup>
+<optgroup label="기체"><option value="air">공기</option><option value="n2">질소 (N₂)</option><option value="o2">산소 (O₂)</option><option value="ch4">메탄 (CH₄)</option><option value="co2">이산화탄소 (CO₂)</option><option value="h2">수소 (H₂)</option><option value="ng">천연가스 (NG)</option></optgroup>
+</select></div>
+<div class="f g2">
+<div><label>입구 온도 (°C)</label><input id="T" type="number" value="25"></div>
+<div><label>입구 압력 (barg)</label><input id="P" type="number" inputmode="decimal" value="5" step="0.1"></div>
+</div>
+<div class="f"><label>유량</label><div class="qrow"><input id="Q" type="number" inputmode="decimal" value="50" step="any"><select id="qu"></select></div></div>
+<div class="f"><label>배관 재질</label>
+<div class="seg" id="mat"><button type="button" data-v="CS" class="on">CS (탄소강)</button><button type="button" data-v="SS">SS (스테인리스)</button></div></div>
+<div class="f g2">
+<div><label>배관경 (NPS, inch)</label><select id="nps"></select></div>
+<div><label>Schedule · 두께</label><select id="sch"></select></div>
+</div>
+<div class="f g2">
+<div><label>배관 길이 (m)</label><input id="L" type="number" inputmode="decimal" value="200" step="any"></div>
+<div><label>기타 등가길이 (m)</label><input id="Le" type="number" inputmode="decimal" value="0" step="any"></div>
+</div>
+<div class="f"><label>고저차 Δz (m) · 출구 − 입구, 상승 +</label><input id="dz" type="number" value="0" step="any"></div>
+<div class="f" id="lngopt" style="display:none"><label>LNG 포화온도 보정 (°C) · 0 = 메탄 기준, 고질소 LNG는 음수</label><input id="Tb" type="number" value="0" step="0.5"></div>
+</div>
+
+<div class="card">
+<h2>온도 변화 조건</h2>
+<div class="f g2">
+<div><label>외기 온도 (°C)</label><input id="Ta" type="number" value="25"></div>
+<div><label>보온 조건</label><select id="ins">
+<option value="adi">완전 단열</option><option value="0">나관 (보온 없음)</option><option value="25">보온 25 mm</option><option value="50" selected>보온 50 mm</option><option value="75">보온 75 mm</option><option value="100">보온 100 mm</option>
+</select></div>
+</div>
+</div>
+
+<details class="card" id="fitbox">
+<summary><h2>피팅 · 밸브 수량</h2><span class="sum"><span id="fitsum">없음</span><span class="chev">▾</span></span></summary>
+<div id="fits"></div>
+<button type="button" class="btn2" id="fitreset">수량 모두 0으로</button>
+</details>
+
+<div id="out"></div>
+
+<p class="note">i 버튼을 누르면 계산식, 가정, 출처를 볼 수 있습니다. 최종 설계 시 제조사 치수와 확정 물성으로 다시 확인하세요.</p>
+<div class="wm">HW</div>
+</main>
+
+<div class="mdl" id="mdl" hidden>
+<div class="mbox" role="dialog" aria-modal="true" aria-label="계산 근거">
+<div class="mhead"><b>계산 근거 · 참고 자료</b><button type="button" id="mclose" aria-label="닫기">✕</button></div>
+<div class="mbody">
+<h3>1. 압력손실 — Darcy-Weisbach</h3>
+<div class="eq">ΔP마찰 = f · (L / D) · ρv² / 2</div>
+<div class="eq">ΔP정압 = ρ · g · Δz   (Δz: 출구 − 입구 고저차)</div>
+<p>고저차는 배관 길이를 따라 균일한 기울기로 분포한다고 가정하고, 구간마다 그 위치의 밀도로 정압을 계산합니다(기체·2상 포함). 총 압력강하 = 마찰 + 정압(+ LNG 2상 가속 손실).</p>
+<p>배관을 400구간으로 나눠 구간마다 압력·온도에 맞는 밀도, 점도, 유속, 마찰계수로 다시 계산합니다. 기체는 압력이 떨어지면 밀도가 줄고 유속이 늘어나는 효과가 반영되며, 가속 손실(운동에너지 변화)은 무시합니다.</p>
+
+<h3>2. 마찰계수</h3>
+<div class="eq">난류 (Re ≥ 4000): f = 0.25 / [log₁₀(ε/3.7D + 5.74/Re⁰·⁹)]²</div>
+<div class="eq">층류 (Re &lt; 2300): f = 64 / Re</div>
+<p>2300 ≤ Re &lt; 4000 천이 구간은 두 식을 선형 보간합니다. Swamee-Jain 식은 Colebrook 식과 약 1% 이내로 일치합니다.</p>
+<ul><li>조도 ε: CS(상용 강관) 0.045 mm, SS(인발관) 0.015 mm</li></ul>
+
+<h3>3. 피팅 등가길이</h3>
+<div class="eq">L/D 항목: Le = (L/D) × 배관 내경 × 수량</div>
+<div class="eq">K 항목: Le = K × D / f × 수량</div>
+<p>총 적용 길이 = 직관 길이 + 피팅 등가길이 + 기타 등가길이. 100 m당 마찰손실은 이 총 적용 길이를 기준으로 하며, 고저차 정압 손실은 포함하지 않습니다.</p>
+<table id="fitref"></table>
+
+<h3>4. 온도 변화</h3>
+<div class="eq">T(x) = Ta + (T₀ − Ta) · exp(−U′·x / (ṁ·cp))</div>
+<p>U′(W/m·K)는 배관 1 m당 열통과율이며, 보온재 전도저항과 외면 대류저항을 직렬로 합칩니다. 배관 벽과 내부 경막 저항은 무시하며, 이 경우 열 출입이 다소 크게 계산됩니다.</p>
+<div class="eq">U′ = 1 / [ ln(r₂/r₁)/(2πk) + 1/(h·2πr₂) ]</div>
+<ul>
+<li>보온재 열전도율 k = 0.04 W/m·K (미네랄울·폴리우레탄 수준)</li>
+<li>외면 열전달계수 h = 10 W/m²·K (무풍 자연대류 + 복사 근사)</li>
+<li>나관: U′ = h · π · OD</li>
+<li>열 출입은 실제 물리 배관 길이(피팅 등가길이 제외) 구간에만 적용합니다.</li>
+</ul>
+<p><b>기체 — 줄-톰슨 효과</b>: 감압에 따라 온도가 변합니다(ΔT = −μJT·ΔP). 상온·저압 기준 대표값을 사용합니다.</p>
+<p><b>액체 — 마찰열</b>: ΔT = ΔP / (ρ·cp).</p>
+<table id="propref"></table>
+
+<h3>4-1. LNG 포화곡선 · 플래싱</h3>
+<p>공개된 LNG 혼합물 버블포인트 표(전체 곡선)는 찾지 못했습니다. 정밀값은 GERG-2008/EOS-LNG 상태방정식 소프트웨어로만 구할 수 있습니다. 그래서 <b>메탄 포화곡선을 LNG 근사</b>로 사용합니다.</p>
+<div class="eq">log₁₀ Psat[bar] = 3.9895 − 443.028 / (T[K] − 0.49)</div>
+<p>NIST WebBook (Prydz &amp; Goodwin, 1972), 적용 범위 90.99–189.99 K. 보정값 ΔTb를 넣으면 Tsat(P) = Tsat,CH₄(P) + ΔTb 입니다.</p>
+<table>
+<tr><th>검증 항목</th><th>기준값</th><th>본 식</th></tr>
+<tr><td>−166°C 메탄 (ABS)</td><td>0.683 bar a</td><td>0.685</td></tr>
+<tr><td>−162°C 메탄 (ABS)</td><td>0.973 bar a</td><td>0.968</td></tr>
+<tr><td>−120°C 메탄 (ABS)</td><td>11.43 bar a</td><td>12.23 (+7%)</td></tr>
+<tr><td>일반 LNG 버블점, 1 atm</td><td>110.6–111.2 K</td><td>111.7 K</td></tr>
+<tr><td>일반 LNG 버블점, 5 bar</td><td>135.4–136.3 K</td><td>135.1 K</td></tr>
+<tr><td>고질소 LNG(N₂ 3%), 1 atm</td><td>102.9 K</td><td>111.7 K (−8.8 K 차)</td></tr>
+</table>
+<div class="eq">증발잠열 hfg = 10.11·e^(0.22·Tr)·(1−Tr)^0.388 kJ/mol (Majer &amp; Svoboda)</div>
+<p>계산 방식: 구간마다 엔탈피 h = cp·T + P/ρ 를 추적합니다(외부 열 유입만 h를 바꾸고, 마찰은 감압으로 온도를 올림). h가 국부 압력의 포화액 엔탈피를 넘으면 등엔탈피 플래시로 증기분율 x = (h − h_sat)/hfg, 온도는 T = Tsat(P)를 따라 내려갑니다.</p>
+<div class="eq">2상(HEM): 1/ρm = x/ρg + (1−x)/ρl,  1/μm = x/μg + (1−x)/μl</div>
+<div class="eq">ΔP = ΔP마찰 + G²·Δ(1/ρm)  (가속 손실 포함)</div>
+
+<h3>5. 물성</h3>
+<ul>
+<li>기체 밀도: 이상기체 ρ = P·M / (R·T), Z = 1. 고압(약 50 bar 이상)에서는 오차가 커집니다.</li>
+<li>기체 점도: Sutherland 식 μ = μ₀ (T/273.15)^1.5 (273.15+S)/(T+S)</li>
+<li>Nm³/h 환산: 0°C, 1 atm 기준 (22.414 Nm³/kmol)</li>
+<li>물 밀도: Thiesen 식 / 물 점도: Vogel형 경험식 μ = 2.414×10⁻⁵ · 10^(247.8/(T−140))</li>
+<li>LNG: 메탄 주성분 기준 근사식 (−162°C에서 ρ ≈ 450 kg/m³, μ ≈ 0.12 cP). 조성에 따라 ±10% 이상 차이가 날 수 있습니다.</li>
+</ul>
+
+<h3>6. 배관 치수</h3>
+<ul>
+<li>CS: ASME B36.10M (Welded and Seamless Wrought Steel Pipe)</li>
+<li>SS: ASME B36.19M (Stainless Steel Pipe). 5S~80S 외 Sch 160·XXS는 B36.10M 두께를 사용합니다.</li>
+<li>내경 = 외경 − 2 × 벽두께</li>
+</ul>
+
+<h3>7. 판정·경고 기준</h3>
+<ul>
+<li>액체 유속 3 m/s 초과 → 침식·수격 검토</li>
+<li>기체 출구 마하수 0.3 초과 → 압축성·소음 검토</li>
+<li>압력강하가 입구압력의 40% 초과 → 계산 오차 증가</li>
+<li>CS 사용 시 −29°C 미만 → 저온 취성 (ASME B31.3 최저 설계온도 일반 기준)</li>
+<li>등온 음속(√(RT/M)) 도달 시 초킹으로 계산 중단</li>
+</ul>
+
+<h3>8. 참고 문헌</h3>
+<ul>
+<li>Crane Co., <i>Flow of Fluids Through Valves, Fittings, and Pipe</i>, Technical Paper No. 410</li>
+<li>Swamee, P.K. &amp; Jain, A.K. (1976), Explicit equations for pipe-flow problems, <i>J. Hydraulics Div., ASCE</i>, 102(5)</li>
+<li>ASME B36.10M / B36.19M — 배관 치수 표준</li>
+<li>Incropera &amp; DeWitt, <i>Fundamentals of Heat and Mass Transfer</i> — 원통 전도저항</li>
+<li><i>Perry's Chemical Engineers' Handbook</i> — 비열, 줄-톰슨 계수</li>
+<li>White, F.M., <i>Viscous Fluid Flow</i> — Sutherland 계수</li>
+<li>NIST Chemistry WebBook, Methane — 증기압 Antoine 계수, 증발잠열 상관식</li>
+<li>ABS, <i>LNG Bunkering: Technical and Operational Advisory</i>, Appendix 15 — 메탄 포화 물성, 일반 LNG 조성·밀도</li>
+<li>Phase equilibria for liquefied natural gas (LNG) as a multicomponent mixture (Peng-Robinson 계산) — LNG 조성별 버블포인트</li>
+<li>Thol et al., EOS-LNG, <i>J. Phys. Chem. Ref. Data</i> (2019) — LNG 상태방정식</li>
+</ul>
+<p class="note">이 계산기는 개략 검토용입니다. 2상 흐름, 고저차, 실제 기체 압축성(Z), 비뉴턴 유체는 고려하지 않습니다.</p>
+</div>
+</div>
+</div>
+
+<script>
+var R=8314.46, ATM=1.01325;
+function gas(n,M,m0,S,cp,jt){return {n:n,t:'G',M:M,cp:cp,jt:jt,mu:function(T){return m0*Math.pow((T+273.15)/273.15,1.5)*(273.15+S)/(T+273.15+S)}}}
+var FL={
+ water:{n:'물',t:'L',cp:4180,rho:function(T){return 1000*(1-(T+288.9414)/(508929.2*(T+68.12963))*Math.pow(T-3.9863,2))},mu:function(T){return 2.414e-5*Math.pow(10,247.8/(T+273.15-140))}},
+ lng:{n:'LNG',t:'L',cp:3480,rho:function(T){return 450-1.8*(T+162)},mu:function(T){return 1.2e-4*Math.exp(450*(1/(T+273.15)-1/111.15))}},
+ air:gas('공기',28.97,1.716e-5,110.4,1005,0.21),
+ n2:gas('질소',28.013,1.781e-5,111,1040,0.22),
+ o2:gas('산소',32.0,1.919e-5,139,918,0.27),
+ ch4:gas('메탄',16.04,1.027e-5,164,2220,0.43),
+ co2:gas('이산화탄소',44.01,1.37e-5,222,850,1.08),
+ h2:gas('수소',2.016,8.411e-6,97,14300,-0.03),
+ ng:gas('천연가스',17.4,1.03e-5,164,2200,0.45)
+};
+// LNG 포화곡선: 메탄 Antoine 식 (NIST WebBook, Prydz & Goodwin 1972, 90.99–189.99 K, P[bar], T[K])
+var ANT={A:3.9895,B:443.028,C:-0.49}, PCRIT=46.1e5;
+function psatCH4(Tc){return Math.pow(10,ANT.A-ANT.B/(Tc+273.15+ANT.C))*1e5}
+function tsatCH4(P){return ANT.B/(ANT.A-Math.log10(P/1e5))-ANT.C-273.15}
+// 증발잠열: Majer & Svoboda (1985) 메탄 상관식, J/kg
+function hfgCH4(Tc){var Tr=Math.min((Tc+273.15)/190.6,0.999);return 10.11e3*Math.exp(0.22*Tr)*Math.pow(1-Tr,0.388)/0.01604}
+// LNG 구간 계산: 엔탈피 수지 + 균질 평형(HEM) 2상 모델
+function marchLNG(m,D,A,e,Pin,T0,Ta,UA,Lt,Lm,Tb,dzs){
+ var F=FL.lng, cp=F.cp, G=m/A, N=400, dLf=Lt/N, dLh=Lm/N;
+ function st(h,P){
+  if(P>=PCRIT){var T1=(h-P/F.rho(-120))/cp;return {T:T1,x:0,rho:F.rho(T1),mu:F.mu(T1),Ts:NaN,sc:true}}
+  var Ts=tsatCH4(P)+Tb, hs=cp*Ts+P/F.rho(Ts);
+  if(h<=hs){var T=(h-P/F.rho(Ts))/cp;T=(h-P/F.rho(T))/cp;return {T:T,x:0,rho:F.rho(T),mu:F.mu(T),Ts:Ts}}
+  var x=Math.min(1,(h-hs)/hfgCH4(Ts-Tb)), rg=P*16.04/(R*(Ts+273.15)), rl=F.rho(Ts);
+  return {T:Ts,x:x,rg:rg,rl:rl,rho:1/(x/rg+(1-x)/rl),mu:1/(x/FL.ch4.mu(Ts)+(1-x)/F.mu(Ts)),Ts:Ts};
+ }
+ var h=cp*T0+Pin/F.rho(T0), P=Pin, s=st(h,P), s0=s, fsum=0, q=0, xOn=-1, minSub=Infinity, fail='', dpfT=0, dpsT=0, g=9.80665;
+ if(s.x>0)xOn=0;
+ for(var i=0;i<N;i++){
+  var f=fric(G*D/s.mu,e,D), dpf=f*dLf/D*G*G/(2*s.rho);
+  var dq=UA*dLh*(Ta-s.T); q+=dq; h+=dq/m-g*dzs;
+  var Pn=P-dpf-s.rho*g*dzs, sn=null, dps=s.rho*g*dzs, dpa=0;
+  for(var k=0;k<5;k++){
+   if(!(Pn>0.12e5)){fail='flash';break}
+   sn=st(h,Pn); dps=0.5*(s.rho+sn.rho)*g*dzs; dpa=G*G*(1/sn.rho-1/s.rho); Pn=P-dpf-dps-dpa;
+  }
+  if(fail||!(Pn>0.12e5)||P-Pn>0.5*P){fail='flash';break}
+  P=Pn; s=st(h,P); fsum+=f; dpfT+=dpf+dpa; dpsT+=dps;
+  if(s.x>0&&xOn<0)xOn=(i+1)*dLf;
+  if(s.x===0&&!s.sc)minSub=Math.min(minSub,s.Ts-s.T);
+ }
+ return {fail:fail,P:P,T:s.T,x:s.x,rho:s.rho,rg:s.rg,rl:s.rl,q:q,fsum:fsum,dpf:dpfT,dps:dpsT,xOn:xOn,minSub:minSub,s0:s0,sOut:s};
+}
+// [id, 이름, 방식, 값]  — Crane TP-410 대표값
+var FIT=[
+ ['el90','90° 엘보 (Long Radius)','LD',20],
+ ['el90s','90° 엘보 (Short Radius)','LD',30],
+ ['el45','45° 엘보','LD',16],
+ ['teer','티 (직통 흐름)','LD',20],
+ ['teeb','티 (분기 흐름)','LD',60],
+ ['gate','게이트 밸브 (전개)','LD',8],
+ ['ball','볼 밸브 (Full bore, 전개)','LD',3],
+ ['glob','글로브 밸브 (전개)','LD',340],
+ ['bfly','버터플라이 밸브 (전개)','LD',45],
+ ['plug','플러그 밸브 (전개)','LD',18],
+ ['chks','스윙 체크 밸브','LD',100],
+ ['chkl','리프트 체크 밸브','LD',600],
+ ['ent','배관 입구 (Sharp edge)','K',0.5],
+ ['ext','배관 출구 (탱크 유입)','K',1.0]
+];
+// CS (ASME B36.10M): NPS -> [OD mm, {schedule: wall mm}]
+var CS={
+0.5:[21.3,{10:2.11,40:2.77,80:3.73,160:4.78,XXS:7.47}],
+0.75:[26.7,{10:2.11,40:2.87,80:3.91,160:5.56,XXS:7.82}],
+1:[33.4,{10:2.77,40:3.38,80:4.55,160:6.35,XXS:9.09}],
+1.25:[42.2,{10:2.77,40:3.56,80:4.85,160:6.35,XXS:9.70}],
+1.5:[48.3,{10:2.77,40:3.68,80:5.08,160:7.14,XXS:10.15}],
+2:[60.3,{10:2.77,40:3.91,80:5.54,160:8.74,XXS:11.07}],
+2.5:[73.0,{10:3.05,40:5.16,80:7.01,160:9.53,XXS:14.02}],
+3:[88.9,{10:3.05,40:5.49,80:7.62,160:11.13,XXS:15.24}],
+4:[114.3,{10:3.05,40:6.02,80:8.56,120:11.13,160:13.49,XXS:17.12}],
+5:[141.3,{10:3.40,40:6.55,80:9.53,120:12.70,160:15.88,XXS:19.05}],
+6:[168.3,{10:3.40,40:7.11,80:10.97,120:14.27,160:18.26,XXS:21.95}],
+8:[219.1,{10:3.76,20:6.35,30:7.04,40:8.18,60:10.31,80:12.70,100:15.09,120:18.26,140:20.62,160:23.01,XXS:22.23}],
+10:[273.1,{10:4.19,20:6.35,30:7.80,40:9.27,XS:12.70,60:12.70,80:15.09,100:18.26,120:21.44,140:25.40,160:28.58}],
+12:[323.9,{10:4.57,20:6.35,30:8.38,STD:9.53,40:10.31,XS:12.70,60:14.27,80:17.48,100:21.44,120:25.40,140:28.58,160:33.32}],
+14:[355.6,{10:6.35,20:7.92,STD:9.53,40:11.13,XS:12.70,60:15.09,80:19.05,100:23.83,120:27.79,140:31.75,160:35.71}],
+16:[406.4,{10:6.35,20:7.92,STD:9.53,40:12.70,60:16.66,80:21.44,100:26.19,120:30.96,140:36.53,160:40.49}],
+20:[508.0,{10:6.35,20:9.53,30:12.70,STD:9.53,XS:12.70,40:15.09,60:20.62,80:26.19,100:32.54,120:38.10,140:44.45,160:50.01}],
+24:[609.6,{10:6.35,20:9.53,30:14.27,STD:9.53,XS:12.70,40:17.48,60:24.61,80:30.96,100:38.89,120:46.02,140:52.37,160:59.54}]
+};
+// SS (ASME B36.19M): NPS -> wall for 5S,10S,40S,80S
+var SSW={0.5:[1.65,2.11,2.77,3.73],0.75:[1.65,2.11,2.87,3.91],1:[1.65,2.77,3.38,4.55],1.25:[1.65,2.77,3.56,4.85],1.5:[1.65,2.77,3.68,5.08],2:[1.65,2.77,3.91,5.54],2.5:[2.11,3.05,5.16,7.01],3:[2.11,3.05,5.49,7.62],4:[2.11,3.05,6.02,8.56],5:[2.77,3.40,6.55,9.53],6:[2.77,3.40,7.11,10.97],8:[2.77,3.76,8.18,12.70],10:[3.40,4.19,9.27,12.70],12:[3.96,4.57,9.53,12.70],14:[3.96,4.78,9.53,12.70],16:[4.19,4.78,9.53,12.70],20:[4.78,5.54,9.53,12.70],24:[5.54,6.35,9.53,12.70]};
+var H_OUT=10, K_INS=0.04;
+function $(id){return document.getElementById(id)}
+var MAT='CS';
+
+$('nps').innerHTML=Object.keys(CS).map(function(k){return '<option value="'+k+'"'+(k==4?' selected':'')+'>'+k+'"</option>'}).join('');
+$('fits').innerHTML=FIT.map(function(f){return '<div class="fit" id="r_'+f[0]+'"><div class="nm">'+f[1]+'<small>'+(f[2]==='K'?'K = '+f[3]:'L/D = '+f[3])+'</small></div><div class="stp"><button type="button" data-k="'+f[0]+'" data-d="-1" aria-label="감소">−</button><input id="q_'+f[0]+'" type="number" inputmode="numeric" min="0" value="0"><button type="button" data-k="'+f[0]+'" data-d="1" aria-label="증가">+</button></div></div>'}).join('');
+$('fitref').innerHTML='<tr><th>항목</th><th>값</th></tr>'+FIT.map(function(f){return '<tr><td>'+f[1]+'</td><td>'+(f[2]==='K'?'K '+f[3]:'L/D '+f[3])+'</td></tr>'}).join('');
+$('propref').innerHTML='<tr><th>유체</th><th>cp (J/kg·K)</th><th>μJT (K/bar)</th></tr>'+Object.keys(FL).map(function(k){var F=FL[k];return '<tr><td>'+F.n+'</td><td>'+F.cp+'</td><td>'+(F.t==='G'?F.jt:'-')+'</td></tr>'}).join('');
+
+function lab(k,n){
+ n=+n;
+ if(k==='40'&&n<=10)return 'Sch 40 (STD)';
+ if(k==='80'&&n<=8)return 'Sch 80 (XS)';
+ if(k==='STD'||k==='XS'||k==='XXS')return k;
+ return 'Sch '+k;
+}
+function schList(){
+ var n=$('nps').value, c=CS[n][1], list=[];
+ if(MAT==='CS'){
+  Object.keys(c).forEach(function(k){list.push({k:k,l:lab(k,n),w:c[k]})});
+ }else{
+  ['5S','10S','40S','80S'].forEach(function(k,i){list.push({k:k,l:'Sch '+k,w:SSW[n][i]})});
+  if(c[160])list.push({k:'160',l:'Sch 160',w:c[160]});
+  if(c.XXS)list.push({k:'XXS',l:'XXS',w:c.XXS});
+ }
+ list.sort(function(a,b){return a.w-b.w});
+ return list;
+}
+function fillSch(){
+ var cur=$('sch').value, list=schList(), has=function(k){return list.some(function(o){return o.k===k})};
+ $('sch').innerHTML=list.map(function(o){return '<option value="'+o.k+'">'+o.l+' · '+o.w.toFixed(2)+' mm</option>'}).join('');
+ var want=has(cur)?cur:(MAT==='CS'?'40':'40S');
+ $('sch').value=has(want)?want:list[0].k;
+}
+function setUnits(){
+ var isG=FL[$('fluid').value].t==='G', cur=$('qu').value;
+ $('qu').innerHTML='<option value="kgh">kg/h</option><option value="m3h">'+(isG?'m³/h (입구 실제)':'m³/h')+'</option>'+(isG?'<option value="nm3h">Nm³/h</option>':'');
+ $('qu').value=Array.prototype.some.call($('qu').options,function(o){return o.value===cur})?cur:(isG?'nm3h':'m3h');
+}
+function fric(Re,e,D){
+ var sj=0.25/Math.pow(Math.log10(e/(3.7*D)+5.74/Math.pow(Re,0.9)),2);
+ if(Re<2300)return 64/Re;
+ if(Re<4000){var w=(Re-2300)/1700;return (1-w)*(64/Re)+w*sj}
+ return sj;
+}
+function uaPer(ins,Do){
+ if(ins==='adi')return 0;
+ var ro=Do/2;
+ if(ins==='0')return H_OUT*Math.PI*Do;
+ var r2=ro+(+ins)/1000;
+ return 1/(Math.log(r2/ro)/(2*Math.PI*K_INS)+1/(H_OUT*2*Math.PI*r2));
+}
+function fitLe(D,f){
+ var le=0,n=0,rows=[];
+ FIT.forEach(function(x){
+  var q=Math.max(0,Math.floor(+$('q_'+x[0]).value||0));
+  $('r_'+x[0]).className='fit'+(q>0?' has':'');
+  if(!q)return;
+  var one=x[2]==='K'?x[3]*D/f:x[3]*D;
+  le+=q*one;n+=q;rows.push([x[1],q,q*one]);
+ });
+ $('fitsum').textContent=n?n+'개 · '+fx(le,1)+' m':'없음';
+ return {le:le,n:n,rows:rows};
+}
+function fx(x,d){if(!isFinite(x))return '-';var p=Math.abs(x).toFixed(d).split('.');p[0]=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,',');var s=p.join('.');return (x<0&&+s.replace(/,/g,'')!==0?'-':'')+s}
+function dd(v){v=Math.abs(v);return v===0?0:v<0.001?5:v<0.01?4:3}
+
+function calc(){try{calc0()}catch(err){$('out').innerHTML='<div class="card er">계산 오류: '+err.message+'</div>'}}
+function calc0(){
+ var fl=$('fluid').value, F=FL[fl], isG=F.t==='G';
+ var T0=+$('T').value, Pg=+$('P').value, Q=+$('Q').value, nps=$('nps').value, sk=$('sch').value, e=(MAT==='CS'?0.045:0.015)/1000;
+ var Ta=$('Ta').value===''?25:+$('Ta').value, ins=$('ins').value;
+ var Lm=+$('L').value, Lx=Math.max(0,+$('Le').value||0), u=$('qu').value, dz=+$('dz').value||0;
+ if(Lm>0&&Math.abs(dz)>Lm){$('out').innerHTML='<div class="card er">고저차(|Δz|)가 배관 길이보다 클 수 없습니다.</div>';return}
+ var sl=schList(), sel=sl.filter(function(o){return o.k===sk})[0]||sl[0];
+ var Do=CS[nps][0]/1000, D=(CS[nps][0]-2*sel.w)/1000, A=Math.PI*D*D/4;
+ var out=$('out'), warns=[];
+ if(!(Q>0)||!(Lm>0)||!(T0>-273)||!(Ta>-273)||Pg+ATM<=0||!(D>0)){out.innerHTML='<div class="card er">입력값을 확인하세요 (유량·길이는 0보다 커야 합니다).</div>';return}
+ var Pin=(Pg+ATM)*1e5;
+ function rhoF(T,P){return isG?P*F.M/(R*(T+273.15)):F.rho(T)}
+ var rho0=rhoF(T0,Pin), m;
+ if(!(rho0>0)){out.innerHTML='<div class="card er">입구 온도에서 물성을 계산할 수 없습니다. 온도를 확인하세요.</div>';return}
+ if(isG)m=u==='kgh'?Q/3600:u==='m3h'?rho0*Q/3600:(F.M/22.414)*Q/3600;
+ else m=u==='kgh'?Q/3600:rho0*Q/3600;
+ var mu0=F.mu(T0), Re0=4*m/(Math.PI*D*mu0), f0=fric(Re0,e,D), v0=m/(rho0*A);
+ var fr=fitLe(D,f0), Lt=Lm+Lx+fr.le, UA=uaPer(ins,Do);
+
+ // 구간 분할 계산
+ var N=400, dLf=Lt/N, dLh=Lm/N, dzs=dz/N, P=Pin, T=T0, fsum=0, qsum=0, jtsum=0, dpfS=0, dpsS=0, fail='', LR=null, Tb=+$('Tb').value||0;
+ if(fl==='lng'){LR=marchLNG(m,D,A,e,Pin,T0,Ta,UA,Lt,Lm,Tb,dzs);fail=LR.fail;P=LR.P;T=LR.T;qsum=LR.q;fsum=LR.fsum;dpfS=LR.dpf;dpsS=LR.dps}
+ else for(var i=0;i<N;i++){
+  var rho=rhoF(T,P);
+  if(!(rho>0)){fail='prop';break}
+  var mu=F.mu(T), Re=4*m/(Math.PI*D*mu), f=fric(Re,e,D), v=m/(rho*A);
+  var d1=f*dLf/D*rho*v*v/2, d2=d1, rs=rho;
+  if(isG){
+   var Pm=P-d1/2; if(Pm<=0){fail='choke';break}
+   var rm=rhoF(T,Pm), vm=m/(rm*A); d2=f*dLf/D*rm*vm*vm/2; rs=rm;
+  }
+  var dps=rs*9.80665*dzs;
+  P-=d2+dps; fsum+=f; dpfS+=d2; dpsS+=dps;
+  if(P<=0){fail=isG?'choke':'neg';break}
+  if(isG&&m/(rhoF(T,P)*A)>=Math.sqrt(R*(T+273.15)/F.M)){fail='choke';break}
+  var Th=UA>0?Ta+(T-Ta)*Math.exp(-UA*dLh/(m*F.cp)):T;
+  qsum+=m*F.cp*(Th-T);
+  var dTo=isG?-F.jt*(d2+dps)/1e5:d2/(rho*F.cp);
+  if(isG)jtsum+=dTo;
+  T=Th+dTo;
+ }
+ if(fail==='choke'){out.innerHTML='<div class="card er">계산 불가: 출구압력이 0 이하이거나 음속(초킹)에 도달합니다. 유량을 줄이거나 배관경을 키우거나 입구압력을 높이세요.</div>';return}
+ if(fail==='neg'){out.innerHTML='<div class="card er">계산 불가: 배관 중간에서 절대압력이 0 이하가 됩니다. 유량을 줄이거나 배관경을 키우세요.</div>';return}
+ if(fail==='prop'){out.innerHTML='<div class="card er">계산 불가: 온도가 유체 물성 적용 범위를 벗어났습니다(LNG가 가열되어 기화하는 조건 등). 보온 조건을 확인하세요.</div>';return}
+
+ if(fail==='flash'){out.innerHTML='<div class="card er">계산 불가: LNG 플래싱(기화)으로 압력이 급격히 떨어집니다(2상 초킹 가능성).'+(LR&&LR.xOn>=0?' 플래싱 시작 위치: 약 '+fx(LR.xOn,1)+' m (총 적용 길이 기준).':'')+' 입구 과냉도: '+(LR?fx(LR.s0.Ts-T0,2):'-')+' °C. 유량을 줄이거나 배관경을 키우거나, 입구압력(과냉도)을 높이거나 보온을 강화하세요.</div>';return}
+ var Tout=T, Pout=P, rhoOut=LR?LR.rho:rhoF(Tout,Pout), vout=m/(rhoOut*A), dP=Pin-Pout, fAvg=fsum/N;
+ var Pout_g=Pout/1e5-ATM, dPbar=dP/1e5, per100=dpfS/1e5/Lt*100, Qkw=qsum/1000;
+ if(!isG&&v0>3)warns.push('액체 유속이 3 m/s를 초과합니다. 침식·소음·수격 검토가 필요합니다.');
+ var lngHtml='';
+ if(LR){
+  var s0=LR.s0, so=LR.sOut, xo=LR.x, alpha=xo>0?(xo/LR.rg)/(xo/LR.rg+(1-xo)/LR.rl):0;
+  var subIn=s0.Ts-T0, subOut=so.Ts-so.T, psIn=psatCH4(T0-Tb)/1e5-ATM;
+  if(s0.sc||so.sc)warns.push('압력이 메탄 임계압(46.1 bar)을 넘어 포화 판정을 할 수 없습니다(초임계 영역).');
+  if(s0.x>0)warns.push('입구 조건이 이미 포화점 이상입니다(입구 온도 > 입구 압력의 포화온도). 입구부터 2상으로 계산했습니다.');
+  if(xo>0)warns.push('플래싱 발생: 약 '+fx(LR.xOn,1)+' m 지점(총 적용 길이 기준)부터 2상 흐름입니다. 출구 증기 질량분율 '+fx(xo*100,2)+'%, 체적분율 '+fx(alpha*100,1)+'%. 압력강하는 균질 2상(HEM) 근사입니다.');
+  else if(!so.sc&&subOut<3)warns.push('출구 과냉도가 '+fx(subOut,2)+'°C로 작습니다. 조성 차이로 실제 버블포인트가 수 °C 다를 수 있어 플래싱 여유가 부족할 수 있습니다.');
+  if(T0<-182||T0>-83)warns.push('입력 온도가 포화곡선 적용 범위(약 −182 ~ −83°C)를 벗어났습니다.');
+  var row=function(a,b){return '<tr><td>'+a+'</td><td>'+b+'</td></tr>'};
+  lngHtml='<div class="card"><h2>LNG 포화 · 플래싱 판정 (메탄 기준'+(Tb?', 보정 '+(Tb>0?'+':'')+fx(Tb,1)+'°C':'')+')</h2><table>'+
+   row('입구 포화온도 (입구 압력 기준)',s0.sc?'초임계':fx(s0.Ts,2)+' °C')+
+   row('입구 과냉도',s0.sc?'-':(s0.x>0?'포화 (0)':fx(subIn,2)+' °C'))+
+   row('입구 온도의 포화압',fx(psIn,3)+' barg')+
+   row('출구 포화온도 (출구 압력 기준)',so.sc?'초임계':fx(so.Ts,2)+' °C')+
+   row('출구 과냉도',so.sc?'-':(xo>0?'포화 (2상)':fx(subOut,2)+' °C'))+
+   row('플래싱 시작 위치',LR.xOn<0?'없음':fx(LR.xOn,1)+' m')+
+   row('출구 증기 질량분율',fx(xo*100,2)+' %')+
+   row('출구 증기 체적분율',fx(alpha*100,1)+' %')+
+   row('증발량 (BOG)',fx(xo*m*3600,1)+' kg/h')+
+   '</table></div>';
+ }
+ if(Math.min(T0,Tout)<-29&&MAT==='CS')warns.push('온도가 −29°C 미만이면 일반 CS는 저온 취성 때문에 부적합합니다. SS 또는 저온용 재질을 선택하세요.');
+ if(fl==='water'&&(Math.min(T0,Tout)<=0||Math.max(T0,Tout)>=100))warns.push('물 온도가 0~100°C(대기압 기준 액상) 범위를 벗어납니다. 결빙 또는 비등 여부를 확인하세요.');
+ if(Pout_g<0)warns.push('출구압력이 대기압 미만(진공)입니다.');
+ if(isG){var Ma=vout/Math.sqrt(R*(Tout+273.15)/F.M);if(Ma>0.3)warns.push('출구 마하수 '+fx(Ma,2)+' — 0.3 초과로 압축성 영향이 큽니다. 소음·진동 검토가 필요합니다.');
+  if(dP/Pin>0.4)warns.push('압력강하가 입구압력의 40%를 넘습니다. 계산 오차가 커질 수 있습니다.')}
+ var reg=Re0<2300?'층류':Re0<4000?'천이':'난류', rd=isG?3:1, insTxt=$('ins').options[$('ins').selectedIndex].text;
+ var dT=Tout-T0;
+ out.innerHTML='<div class="card"><h2>결과 — '+F.n+' · '+MAT+' '+nps+'" '+sel.l+' (ID '+fx(D*1000,1)+' mm)</h2>'+
+ '<div class="kp">'+
+ '<div class="kpi"><span>총 압력강하</span><b>'+fx(dPbar,dd(dPbar))+'</b><i>bar ('+fx(dPbar*100,2)+' kPa)</i></div>'+
+ '<div class="kpi"><span>100 m당 마찰손실</span><b>'+fx(per100,dd(per100))+'</b><i>bar/100m ('+fx(per100*100,2)+' kPa)</i></div>'+
+ '</div>'+warns.map(function(x){return '<div class="wr">⚠ '+x+'</div>'}).join('')+'</div>'+
+ '<div class="card"><h2>입구 / 출구 조건</h2><table>'+
+ '<tr><th></th><th>입구</th><th>출구</th></tr>'+
+ '<tr><td>온도 (°C)</td><td>'+fx(T0,1)+'</td><td>'+fx(Tout,dd(dT)>3?2:1)+'</td></tr>'+
+ '<tr><td>압력 (barg)</td><td>'+fx(Pg,3)+'</td><td>'+fx(Pout_g,dPbar<0.01?4:3)+'</td></tr>'+
+ '<tr><td>유속 (m/s)</td><td>'+fx(v0,2)+'</td><td>'+fx(vout,2)+'</td></tr>'+
+ '<tr><td>밀도 (kg/m³)</td><td>'+fx(rho0,rd)+'</td><td>'+fx(rhoOut,rd)+'</td></tr></table></div>'+
+ '<div class="card"><h2>온도 변화</h2><table>'+
+ '<tr><td>온도 변화 (출구 − 입구)</td><td>'+(dT>0?'+':'')+fx(dT,2)+' °C</td></tr>'+
+ '<tr><td>외기 / 보온</td><td>'+fx(Ta,1)+' °C · '+insTxt+'</td></tr>'+
+ '<tr><td>열통과율 U′</td><td>'+(UA>0?fx(UA,3)+' W/m·K':'0 (단열)')+'</td></tr>'+
+ '<tr><td>외부 열 출입</td><td>'+(Math.abs(Qkw)<0.0005?'0':(Qkw>0?'흡열 ':'방열 ')+fx(Math.abs(Qkw),Math.abs(Qkw)<1?3:1))+' kW</td></tr>'+
+ (isG?'<tr><td>줄-톰슨 온도변화</td><td>'+fx(jtsum,3)+' °C</td></tr>':'')+
+ '</table></div>'+lngHtml+
+ '<div class="card"><h2>길이 · 계산 상세</h2><table>'+
+ '<tr><td>직관 길이</td><td>'+fx(Lm,1)+' m</td></tr>'+
+ '<tr><td>피팅 등가길이 ('+fr.n+'개)</td><td>'+fx(fr.le,1)+' m</td></tr>'+
+ (Lx>0?'<tr><td>기타 등가길이</td><td>'+fx(Lx,1)+' m</td></tr>':'')+
+ '<tr class="tot"><td>총 적용 길이</td><td>'+fx(Lt,1)+' m</td></tr>'+
+ '<tr><td>고저차 Δz</td><td>'+(dz>0?'+':'')+fx(dz,1)+' m</td></tr>'+
+ '<tr><td>마찰 손실'+(LR?' (2상 가속 포함)':'')+'</td><td>'+fx(dpfS/1e5,dd(dpfS/1e5))+' bar</td></tr>'+
+ '<tr><td>고저차 정압 손실</td><td>'+fx(dpsS/1e5,dd(dpsS/1e5))+' bar</td></tr>'+
+ '<tr><td>질량유량</td><td>'+fx(m*3600,1)+' kg/h</td></tr>'+
+ '<tr><td>Reynolds 수 (입구)</td><td>'+fx(Re0,0)+' ('+reg+')</td></tr>'+
+ '<tr><td>마찰계수 f (평균)</td><td>'+fx(fAvg,4)+'</td></tr>'+
+ '<tr><td>점도 (입구)</td><td>'+fx(mu0*1000,4)+' cP</td></tr></table></div>'+
+ (fr.rows.length?'<div class="card"><h2>피팅 등가길이 내역</h2><table><tr><th>항목</th><th>수량</th><th>Le (m)</th></tr>'+fr.rows.map(function(r){return '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+fx(r[2],1)+'</td></tr>'}).join('')+'</table></div>':'');
+}
+
+Array.prototype.forEach.call(document.querySelectorAll('main input,main select'),function(el){['input','change'].forEach(function(ev){el.addEventListener(ev,function(){
+ if(el.id==='fluid'){
+  setUnits();
+  var t=$('T'), v=+t.value;
+  if(el.value==='lng'&&v>-100)t.value=-160;
+  else if(el.value!=='lng'&&v<-100)t.value=25;
+  $('lngopt').style.display=el.value==='lng'?'':'none';
+ }
+ if(el.id==='nps')fillSch();
+ calc();
+})})});
+Array.prototype.forEach.call(document.querySelectorAll('#mat button'),function(b){b.addEventListener('click',function(){
+ MAT=b.getAttribute('data-v');
+ Array.prototype.forEach.call(document.querySelectorAll('#mat button'),function(x){x.className=(x===b?'on':'')});
+ fillSch();calc();
+})});
+$('fits').addEventListener('click',function(e){
+ var b=e.target.closest?e.target.closest('button'):null; if(!b)return;
+ var i=$('q_'+b.getAttribute('data-k'));
+ i.value=Math.max(0,(Math.floor(+i.value)||0)+(+b.getAttribute('data-d')));
+ calc();
+});
+$('fitreset').addEventListener('click',function(){FIT.forEach(function(x){$('q_'+x[0]).value=0});calc()});
+function openM(){$('mdl').hidden=false;document.body.className='lock'}
+function closeM(){$('mdl').hidden=true;document.body.className=''}
+$('infoBtn').addEventListener('click',openM);
+$('mclose').addEventListener('click',closeM);
+$('mdl').addEventListener('click',function(e){if(e.target===$('mdl'))closeM()});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeM()});
+try{setUnits();$('qu').value='m3h';fillSch()}catch(err){}
+calc();window.addEventListener('load',calc);
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
+</script>
+</body>
+</html>
